@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media People Filter</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a323d;
+    --txt:#d6dde6; --muted:#8b97a5; --accent:#4c9ffe; --ok:#3fb950;
+    --warn:#d29922; --bad:#f85149; --move:#a371f7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:14px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  header{padding:14px 20px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:600}
+  .pill{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--panel2);
+    color:var(--muted);border:1px solid var(--line)}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px;display:grid;
+    grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card h2{font-size:13px;margin:0 0 12px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+  .full{grid-column:1 / -1}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  input[type=text],input[type=number],select{width:100%;background:var(--panel2);
+    border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px 10px;font-size:13px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .checks{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
+  .checks label{display:flex;align-items:center;gap:6px;margin:0;color:var(--txt);cursor:pointer}
+  .rules{margin-top:14px;padding:10px;border:1px dashed var(--line);border-radius:8px}
+  .rules .t{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  button{border:none;border-radius:6px;padding:9px 15px;font-size:13px;font-weight:600;
+    cursor:pointer;background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);color:#06121f;border-color:var(--accent)}
+  button.danger{color:var(--bad)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .bar{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:10px 0}
+  .bar > i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .stat b{display:block;font-size:20px;line-height:1.2}
+  .stat span{font-size:11px;color:var(--muted)}
+  .cmoved b{color:var(--move)} .ckept b{color:var(--ok)}
+  .cerr b{color:var(--bad)} .cskip b{color:var(--warn)}
+  .sub{font-size:11px;color:var(--muted);margin-top:8px}
+  .meta{font-size:12px;color:var(--muted);margin-top:8px;word-break:break-all}
+  #log{background:#0a0d12;border:1px solid var(--line);border-radius:8px;padding:10px;
+    height:240px;overflow:auto;font:12px/1.5 Consolas,monospace;color:#b9c2cd;white-space:pre-wrap}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;background:var(--muted)}
+  .dot.on{background:var(--ok)} .dot.run{background:var(--accent)}
+  .hint{font-size:11px;color:var(--muted);margin-top:6px}
+  .help{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  .help>summary{cursor:pointer;font-size:12px;color:var(--accent);font-weight:600;
+    user-select:none;list-style:none}
+  .help>summary::-webkit-details-marker{display:none}
+  .help>summary::before{content:'▸ ';color:var(--muted)}
+  .help[open]>summary::before{content:'▾ '}
+  .help .grp{font-size:11px;text-transform:uppercase;letter-spacing:.5px;
+    color:var(--accent);margin:16px 0 4px;font-weight:600}
+  .help dl{margin:0}
+  .help dt{font-weight:600;color:var(--txt);font-size:12.5px;margin-top:10px}
+  .help dd{margin:2px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+  .help b.hl{color:var(--txt);font-weight:600}
+  @media(max-width:820px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Media People Filter</h1>
+  <span class="pill"><span id="statedot" class="dot"></span><span id="phase">idle</span></span>
+  <span class="pill" id="pose">pose: ?</span>
+  <span class="pill" id="hand">hands: ?</span>
+  <span class="pill" id="ratepill">0 /s</span>
+</header>
+
+<div class="wrap">
+  <!-- SETTINGS -->
+  <div class="card">
+    <h2>Folders and settings</h2>
+    <label>Folder to scan (source)</label>
+    <input type="text" id="source_dir">
+    <div class="row">
+      <div><label>Move to: no people</label><input type="text" id="dest_no_people"></div>
+      <div><label>Move to: hand only</label><input type="text" id="dest_hand"></div>
+    </div>
+    <div class="row">
+      <div><label>Body model (YOLO)</label>
+        <select id="model">
+          <option value="yolo11n.pt">yolo11n: fastest</option>
+          <option value="yolo11s.pt">yolo11s: balanced</option>
+          <option value="yolo11m.pt">yolo11m: more accurate</option>
+          <option value="yolo11l.pt">yolo11l: most accurate</option>
+        </select>
+      </div>
+      <div><label>Mode</label>
+        <select id="move_mode">
+          <option value="move">move</option>
+          <option value="copy">copy</option>
+        </select>
+      </div>
+    </div>
+    <div class="row3">
+      <div><label>Body threshold</label><input type="number" id="conf" step="0.05" min="0.05" max="0.9"></div>
+      <div><label>Pose threshold</label><input type="number" id="pose_conf" step="0.05" min="0.1" max="0.95"></div>
+      <div><label>Hand threshold</label><input type="number" id="hand_conf" step="0.05" min="0.1" max="0.95"></div>
+    </div>
+    <div class="row3">
+      <div><label>CPU threads</label><input type="number" id="cpu_threads" step="1" min="1" max="32"></div>
+      <div><label>Video preview (0-0.9)</label><input type="number" id="video_preview_pos" step="0.05" min="0" max="0.9"></div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:8px">
+        <label style="margin:0;display:flex;align-items:center;gap:6px;color:var(--txt)">
+          <input type="checkbox" id="low_priority"> low priority</label>
+      </div>
+    </div>
+
+    <div class="rules">
+      <div class="t">What gets moved (rules):</div>
+      <div class="checks">
+        <label><input type="checkbox" id="rule_move_no_people"> no people</label>
+        <label><input type="checkbox" id="rule_move_hand_only"> hand only</label>
+      </div>
+    </div>
+
+    <div class="checks">
+      <label><input type="checkbox" id="recursive"> subfolders</label>
+      <label><input type="checkbox" id="use_mediapipe"> pose and hand detectors</label>
+      <label><input type="checkbox" id="preserve_structure"> keep folder structure</label>
+      <label><input type="checkbox" id="force_rescan"> rescan everything</label>
+    </div>
+    <div class="hint">Settings can be changed only while the scan is stopped.</div>
+    <div class="btns">
+      <button id="save" class="primary">Save settings</button>
+    </div>
+
+    <details class="help">
+      <summary>What each setting does</summary>
+
+      <div class="grp">Folders</div>
+      <dl>
+        <dt>Folder to scan (source)</dt>
+        <dd>Where the media is read from. Nothing is deleted: files are only read, and the rejected ones are <b class="hl">moved</b> out.</dd>
+        <dt>Move to: no people / hand only</dt>
+        <dd>One folder per move reason. Every move can be reverted with the Undo button.</dd>
+      </dl>
+
+      <div class="grp">Model and mode</div>
+      <dl>
+        <dt>Body model (YOLO)</dt>
+        <dd>Looks for a person in the frame. <b class="hl">n</b> is the fastest, <b class="hl">l</b> is the most accurate but the heaviest. <b class="hl">s</b> is a good balance.</dd>
+        <dt>Mode (move / copy)</dt>
+        <dd><b class="hl">move</b> takes the file out of the source folder. <b class="hl">copy</b> leaves the original and puts a copy in the destination. Use copy to test the rules safely.</dd>
+      </dl>
+
+      <div class="grp">Thresholds (0..1, higher = stricter)</div>
+      <dl>
+        <dt>Body threshold</dt>
+        <dd>How sure YOLO must be to count a person. Lower finds more people, including doubtful ones.</dd>
+        <dt>Pose / hand threshold</dt>
+        <dd>How sure MediaPipe must be to count a body pose or a hand.</dd>
+      </dl>
+
+      <div class="grp">CPU load</div>
+      <dl>
+        <dt>CPU threads</dt>
+        <dd>How many CPU threads the scan uses. Fewer threads keep the system responsive but the scan is slower.</dd>
+        <dt>Low priority</dt>
+        <dd>Runs the process below normal priority so other windows stay responsive.</dd>
+      </dl>
+
+      <div class="grp">Rules</div>
+      <dl>
+        <dt>No people</dt>
+        <dd>A frame with no body, no pose and no hands.</dd>
+        <dt>Hand only</dt>
+        <dd>A frame where only a hand or fingers are visible. Risky, so it is off by default.</dd>
+      </dl>
+
+      <div class="grp">Other</div>
+      <dl>
+        <dt>Video preview (0-0.9)</dt>
+        <dd>Videos are judged by one frame. This is where it is taken from, as a fraction of the length: 0.25 is a quarter in, 0.5 is the middle. The first frames are often black or an intro.</dd>
+        <dt>Pose and hand detectors</dt>
+        <dd>MediaPipe backup for crops and odd angles that YOLO misses. When off, the hand rule does not work.</dd>
+        <dt>Keep folder structure</dt>
+        <dd>Recreate the subfolder tree inside the destination.</dd>
+        <dt>Rescan everything</dt>
+        <dd>Ignore the cache and analyze files that were already checked. Needed after changing the model or thresholds.</dd>
+      </dl>
+    </details>
+  </div>
+
+  <!-- CONTROL -->
+  <div class="card">
+    <h2>Control</h2>
+    <div class="btns">
+      <button id="start" class="primary">Start</button>
+      <button id="pause">Pause</button>
+      <button id="resume">Resume</button>
+      <button id="stop" class="danger">Stop</button>
+      <button id="undo" class="danger">Undo moves</button>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="meta" id="progtext">0 / 0</div>
+    <div class="grid">
+      <div class="stat cmoved"><b id="s_moved">0</b><span>moved</span></div>
+      <div class="stat ckept"><b id="s_kept">0</b><span>kept</span></div>
+      <div class="stat cskip"><b id="s_skipped">0</b><span>skipped (cache)</span></div>
+      <div class="stat cerr"><b id="s_errors">0</b><span>errors</span></div>
+      <div class="stat"><b id="s_total">0</b><span>total</span></div>
+      <div class="stat"><b id="s_eta">-</b><span>time left</span></div>
+    </div>
+    <div class="sub" id="breakdown">moved: no people 0 · hand only 0</div>
+    <div class="meta" id="current"></div>
+  </div>
+
+  <!-- LOG -->
+  <div class="card full">
+    <h2>Log</h2>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const CFG_TEXT = ['source_dir','dest_no_people','dest_hand','model','move_mode'];
+const CFG_NUM  = ['conf','pose_conf','hand_conf','cpu_threads','video_preview_pos'];
+const CFG_BOOL = ['recursive','use_mediapipe','preserve_structure','force_rescan','low_priority',
+                  'rule_move_no_people','rule_move_hand_only'];
+const ALL = [...CFG_TEXT, ...CFG_NUM, ...CFG_BOOL];
+
+function fmtEta(s){
+  if(s==null) return '-';
+  s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor((s%3600)/60), ss=s%60;
+  if(h) return h+'h '+m+'m'; if(m) return m+'m '+ss+'s'; return ss+'s';
+}
+
+let cfgLoaded=false, userEditing=false;
+document.addEventListener('input', ()=>{ userEditing=true; });
+
+async function post(url, body){
+  const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body||{})});
+  return r.json();
+}
+
+async function poll(){
+  try{
+    const s = await (await fetch('/status')).json();
+    const run = s.run, c = s.config;
+
+    if(!cfgLoaded && !userEditing){
+      CFG_TEXT.forEach(k=>$(k).value=c[k]);
+      CFG_NUM.forEach(k=>$(k).value=c[k]);
+      CFG_BOOL.forEach(k=>$(k).checked=c[k]);
+      cfgLoaded=true;
+    }
+
+    $('phase').textContent = run.phase + (run.paused?' (paused)':'');
+    const dot=$('statedot'); dot.className='dot'+(run.running?(run.paused?'':' run'):(run.phase==='done'?' on':''));
+    $('pose').textContent = 'pose: ' + (s.pose_ready?'on':(c.use_mediapipe?'waiting':'off'));
+    $('hand').textContent = 'hands: ' + (s.hand_ready?'on':(c.use_mediapipe?'waiting':'off'));
+    $('ratepill').textContent = (run.rate||0).toFixed(1)+' /s';
+
+    const pct = run.total ? (run.processed/run.total*100) : 0;
+    $('prog').style.width = pct.toFixed(1)+'%';
+    $('progtext').textContent = run.processed+' / '+run.total+'  ('+pct.toFixed(1)+'%)';
+    $('s_moved').textContent = run.moved;
+    $('s_kept').textContent = run.kept;
+    $('s_skipped').textContent = run.skipped;
+    $('s_errors').textContent = run.errors;
+    $('s_total').textContent = run.total;
+    $('s_eta').textContent = fmtEta(s.eta_seconds);
+    $('breakdown').textContent = `moved: no people ${run.mv_no_people} · hand only ${run.mv_hand}`;
+    $('current').textContent = run.current ? ('now: '+run.current) : '';
+
+    const busy = run.running;
+    [...ALL, 'save'].forEach(k=>$(k).disabled=busy);
+    $('start').disabled = busy;
+    $('pause').disabled = !busy || run.paused;
+    $('resume').disabled = !busy || !run.paused;
+    $('stop').disabled = !busy;
+    $('undo').disabled = busy;
+
+    const log=$('log'); const atBottom = log.scrollHeight-log.clientHeight-log.scrollTop < 40;
+    log.textContent = s.log.join('\n');
+    if(atBottom) log.scrollTop = log.scrollHeight;
+  }catch(e){ /* server busy */ }
+}
+
+$('save').onclick = async ()=>{
+  const body={};
+  CFG_TEXT.forEach(k=>body[k]=$(k).value);
+  CFG_NUM.forEach(k=>body[k]=$(k).value);
+  CFG_BOOL.forEach(k=>body[k]=$(k).checked);
+  const r=await post('/config',body);
+  userEditing=false; cfgLoaded=false;
+  if(!r.ok) alert(r.error||'could not save');
+};
+$('start').onclick  = ()=>post('/start');
+$('pause').onclick  = ()=>post('/pause');
+$('resume').onclick = ()=>post('/resume');
+$('stop').onclick   = ()=>post('/stop');
+$('undo').onclick   = async ()=>{
+  if(confirm('Move all moved files back to their original folders?'))
+    { const r=await post('/undo',{}); if(!r.ok) alert(r.error||'error'); }
+};
+
+poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>
